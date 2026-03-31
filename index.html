@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日本史探究：平氏政権と鎌倉幕府の成立</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap');
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .option-btn:active {
+            transform: scale(0.98);
+        }
+        .correct-anim {
+            animation: bounce 0.5s ease;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="app" class="max-w-2xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden card">
+        <!-- Header -->
+        <div class="bg-indigo-600 p-6 text-white text-center">
+            <h1 class="text-xl md:text-2xl font-bold">日本史探究クイズ</h1>
+            <p class="text-indigo-100 text-sm">第19講：平氏政権と鎌倉幕府の成立</p>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="start-screen" class="p-8 text-center">
+            <div class="mb-6">
+                <span class="text-6xl">⚔️</span>
+            </div>
+            <h2 class="text-2xl font-bold mb-4 text-gray-800">いざ、鎌倉！</h2>
+            <p class="text-gray-600 mb-8">PDFの内容を網羅した全10問のクイズに挑戦しよう。<br>目指せ、幕府の重臣！</p>
+            <button onclick="startQuiz()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-8 rounded-xl text-lg transition-colors shadow-lg">
+                クイズを開始する
+            </button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="hidden p-6 md:p-10">
+            <div class="flex justify-between items-center mb-6">
+                <span id="progress-text" class="text-indigo-600 font-bold">Question 1/10</span>
+                <div class="w-32 bg-gray-200 rounded-full h-2">
+                    <div id="progress-bar" class="bg-indigo-600 h-2 rounded-full transition-all duration-300" style="width: 10%"></div>
+                </div>
+            </div>
+
+            <div id="question-text" class="text-lg md:text-xl font-bold text-gray-800 mb-8 leading-relaxed">
+                <!-- Question will be injected here -->
+            </div>
+
+            <div id="options-container" class="grid grid-cols-1 gap-4">
+                <!-- Options will be injected here -->
+            </div>
+
+            <!-- Feedback Message -->
+            <div id="feedback" class="hidden mt-6 p-4 rounded-xl text-center font-bold text-lg">
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="hidden p-8 text-center">
+            <h2 class="text-3xl font-bold mb-4 text-gray-800">結果発表</h2>
+            <div class="text-6xl mb-6" id="result-emoji">🎓</div>
+            <p class="text-2xl mb-2 text-gray-700">あなたのスコア</p>
+            <div class="text-5xl font-black text-indigo-600 mb-8">
+                <span id="score">0</span> / 10
+            </div>
+            <p id="result-comment" class="text-gray-600 mb-8 font-medium"></p>
+            <button onclick="resetQuiz()" class="w-full bg-gray-800 hover:bg-gray-900 text-white font-bold py-4 px-8 rounded-xl text-lg transition-colors shadow-lg">
+                もう一度挑戦する
+            </button>
+        </div>
+    </div>
+
+    <!-- Audio Elements -->
+    <!-- Note: Using standard Web Audio API generated sounds for reliability, 
+         but you can replace src with your own URLs -->
+    <audio id="bgm-correct" src="https://actions.google.com/sounds/v1/alarms/digital_watch_alarm_long.ogg" preload="auto"></audio>
+    <audio id="bgm-wrong" src="https://actions.google.com/sounds/v1/cartoon/boing.ogg" preload="auto"></audio>
+
+    <script>
+        const quizData = [
+            {
+                q: "1156年、皇室や摂関家の内部対立を背景に起こり、後白河天皇方が勝利した戦乱は何？",
+                a: ["保元の乱", "平治の乱", "承久の乱", "治承・寿永の乱"],
+                correct: 0
+            },
+            {
+                q: "平治の乱(1159年)において、藤原通憲(信西)と結んで源義朝を破った平氏の武将は誰？",
+                a: ["平忠盛", "平正盛", "平清盛", "平重盛"],
+                correct: 2
+            },
+            {
+                q: "平氏政権が経済的基盤とした、宋との貿易を何と呼ぶ？",
+                a: ["遣唐使", "日宋貿易", "勘合貿易", "朱印船貿易"],
+                correct: 1
+            },
+            {
+                q: "1180年、後白河法皇の皇子である誰が、平氏打倒を掲げて挙兵した？",
+                a: ["以仁王", "早良親王", "守貞親王", "後鳥羽上皇"],
+                correct: 0
+            },
+            {
+                q: "源頼朝が1180年に鎌倉へ入った際、御家人の統制のために設置した機関は？",
+                a: ["政所", "公文所", "問注所", "侍所"],
+                correct: 3
+            },
+            {
+                q: "1184年に設置された、鎌倉幕府の一般政務を司る機関（後の政所）は？",
+                a: ["記録所", "公文所", "検非違使", "問注所"],
+                correct: 1
+            },
+            {
+                q: "鎌倉幕府において、裁判事務を担当した機関は？",
+                a: ["問注所", "侍所", "政所", "評定衆"],
+                correct: 0
+            },
+            {
+                q: "1185年、源頼朝が後白河法皇に認めさせた、諸国に設置する官職は「守護」と何？",
+                a: ["地頭", "郡司", "受領", "検非違使"],
+                correct: 0
+            },
+            {
+                q: "平清盛が遷都を試みたが、わずか半年で京都に戻すことになった地名は？",
+                a: ["多賀城", "福原", "太宰府", "長岡京"],
+                correct: 1
+            },
+            {
+                q: "公文所の初代別当（長官）を務めた、朝廷の下級官人出身の人物は？",
+                a: ["和田義盛", "三善康信", "大江広元", "北条時政"],
+                correct: 2
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let canAnswer = true;
+
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const progressText = document.getElementById('progress-text');
+        const progressBar = document.getElementById('progress-bar');
+        const feedback = document.getElementById('feedback');
+
+        // 音声再生関数 (ブラウザ制限を考慮)
+        function playSound(type) {
+            const sound = document.getElementById(type === 'correct' ? 'bgm-correct' : 'bgm-wrong');
+            sound.currentTime = 0;
+            sound.play().catch(e => console.log("Audio play failed: ", e));
+        }
+
+        function startQuiz() {
+            startScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            canAnswer = true;
+            feedback.classList.add('hidden');
+            const q = quizData[currentQuestion];
+            
+            progressText.innerText = `Question ${currentQuestion + 1}/${quizData.length}`;
+            progressBar.style.width = `${((currentQuestion + 1) / quizData.length) * 100}%`;
+            questionText.innerText = q.q;
+
+            optionsContainer.innerHTML = '';
+            q.a.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn w-full text-left p-4 rounded-xl border-2 border-gray-200 hover:border-indigo-500 hover:bg-indigo-50 transition-all duration-200 font-medium text-gray-700 flex items-center';
+                btn.innerHTML = `<span class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center mr-3 text-sm font-bold text-gray-500">${index + 1}</span> ${option}`;
+                btn.onclick = () => checkAnswer(index);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(choice) {
+            if (!canAnswer) return;
+            canAnswer = false;
+
+            const correct = quizData[currentQuestion].correct;
+            const buttons = optionsContainer.getElementsByTagName('button');
+
+            if (choice === correct) {
+                score++;
+                buttons[choice].classList.remove('border-gray-200');
+                buttons[choice].classList.add('border-green-500', 'bg-green-50', 'text-green-700', 'correct-anim');
+                feedback.innerText = "正解！ 素晴らしい。";
+                feedback.className = "mt-6 p-4 rounded-xl text-center font-bold text-lg bg-green-100 text-green-700";
+                playSound('correct');
+            } else {
+                buttons[choice].classList.remove('border-gray-200');
+                buttons[choice].classList.add('border-red-500', 'bg-red-50', 'text-red-700');
+                buttons[correct].classList.add('border-green-500', 'bg-green-50');
+                feedback.innerText = `残念！ 正解は「${quizData[currentQuestion].a[correct]}」でした。`;
+                feedback.className = "mt-6 p-4 rounded-xl text-center font-bold text-lg bg-red-100 text-red-700";
+                playSound('wrong');
+            }
+
+            feedback.classList.remove('hidden');
+
+            setTimeout(() => {
+                currentQuestion++;
+                if (currentQuestion < quizData.length) {
+                    showQuestion();
+                } else {
+                    showResult();
+                }
+            }, 2000);
+        }
+
+        function showResult() {
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            document.getElementById('score').innerText = score;
+
+            let comment = "";
+            let emoji = "";
+
+            if (score === 10) {
+                comment = "完璧です！あなたは源頼朝の右腕になれます！";
+                emoji = "👑";
+            } else if (score >= 8) {
+                comment = "素晴らしい！幕府の重臣として活躍できる知識です。";
+                emoji = "⚔️";
+            } else if (score >= 5) {
+                comment = "合格点です。もう少し復習して、さらに高みを目指そう！";
+                emoji = "🐎";
+            } else {
+                comment = "まずはPDF資料をもう一度読み直して、基礎を固めよう！";
+                emoji = "📖";
+            }
+
+            document.getElementById('result-comment').innerText = comment;
+            document.getElementById('result-emoji').innerText = emoji;
+        }
+
+        function resetQuiz() {
+            currentQuestion = 0;
+            score = 0;
+            resultScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
